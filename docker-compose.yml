@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend_api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/parkify
+      - REDIS_HOST=redis
+    volumes:
+      - ./backend_api:/app
+      - /app/node_modules
+
+  ai_service:
+    build: ./ai_service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ai_service:/app
+
+volumes:
+  mongo_data:

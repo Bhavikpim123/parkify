@@ -1,0 +1,11 @@
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.0.5
+  http: ^1.1.0
+  google_fonts: ^6.1.0
+  shared_preferences: ^2.2.2
+  geolocator: ^10.1.0
+  geocoding: ^2.1.1
+  shimmer: ^3.0.0
+  carousel_slider: ^4.2.1
