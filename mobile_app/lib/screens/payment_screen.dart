@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../services/api_service.dart';
 import 'ticket_screen.dart';
 
@@ -7,13 +8,19 @@ class PaymentScreen extends StatefulWidget {
   final dynamic parking;
   final String slotName;
   final int price;
+  final String vehicleType;
 
   const PaymentScreen({
     super.key,
     required this.parking,
     required this.slotName,
     required this.price,
+
+    required this.vehicleType,
+    this.bookingFor,
   });
+
+  final String? bookingFor;
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -22,48 +29,127 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen> {
   bool _isProcessing = false;
   final TextEditingController _vehicleController = TextEditingController(text: 'MH-12-AB-1234');
+  late Razorpay _razorpay;
+  String? _currentBookingId;
 
-  Future<void> _processPayment() async {
+  @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+  }
+
+  @override
+  void dispose() {
+    _razorpay.clear();
+    super.dispose();
+  }
+
+  Future<void> _startPaymentFlow() async {
+    print('Starting Payment Flow...');
     setState(() {
       _isProcessing = true;
     });
 
-    // Simulate 2-second delay
-    await Future.delayed(const Duration(seconds: 2));
-
     try {
-      // Call Backend API
-      // Mock userId for now
-      final result = await ApiService.bookSlot(
-        'user_123',
+      // 1. Initiate Booking
+      print('Initiating Booking API Call...');
+      final initResult = await ApiService.initiateBooking(
+        'user_123', // Mock User ID
         widget.parking['_id'] ?? 'mock_parking_id',
         _vehicleController.text,
+
+        widget.vehicleType,
+        bookingFor: widget.bookingFor,
       );
+      print('Booking Initiated: $initResult');
+
+      _currentBookingId = initResult['bookingId'];
+
+      // 2. Open Razorpay
+      var options = {
+        'key': initResult['key'],
+        'amount': initResult['amount'],
+        'name': 'Parkify',
+        'description': 'Parking at ${widget.parking['name']}',
+        'order_id': initResult['orderId'],
+        'prefill': {
+          'contact': '9876543210',
+          'email': 'test@parkify.com'
+        },
+        'external': {
+          'wallets': ['paytm']
+        }
+      };
+
+      print('Opening Razorpay with options: $options');
+      _razorpay.open(options);
+
+    } catch (e) {
+      print('CRITICAL ERROR in Payment Flow: $e');
+      _showError('Initialization Failed: $e');
+      setState(() {
+        _isProcessing = false;
+      });
+    }
+  }
+
+  void _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    print('Razorpay Success: ${response.paymentId}');
+    try {
+      // 3. Verify Payment
+      print('Verifying Payment with Backend...');
+      final verifyResult = await ApiService.verifyPayment(
+        response.orderId!,
+        response.paymentId!,
+        response.signature!,
+        _currentBookingId!,
+      );
+      print('Payment Verified: $verifyResult');
 
       if (mounted) {
-        // Add slot info to result for ticket
-        result['slot'] = widget.slotName;
-        result['vehicleNumber'] = _vehicleController.text;
-
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => TicketScreen(bookingDetails: result),
+            builder: (context) => TicketScreen(bookingDetails: verifyResult),
           ),
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Booking Failed: $e')),
-        );
-      }
+      print('Verification Error: $e');
+      _showError('Verification Failed: $e');
     } finally {
       if (mounted) {
         setState(() {
           _isProcessing = false;
         });
       }
+    }
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    print('Razorpay Error: ${response.code} - ${response.message}');
+    _showError('Payment Failed: ${response.message}');
+    setState(() {
+      _isProcessing = false;
+    });
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    print('Razorpay External Wallet: ${response.walletName}');
+    _showError('External Wallet Selected: ${response.walletName}');
+    setState(() {
+      _isProcessing = false;
+    });
+  }
+
+  void _showError(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
     }
   }
 
@@ -120,7 +206,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: _isProcessing ? null : _processPayment,
+                onPressed: _isProcessing ? null : _startPaymentFlow,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF003366),
                   foregroundColor: Colors.white,

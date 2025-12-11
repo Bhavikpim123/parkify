@@ -23,11 +23,28 @@ const parkingLotSchema = new mongoose.Schema({
     },
     total_slots: {
         type: Number,
-        required: true
+        required: false // Deprecated, use capacity instead
+    },
+    capacity: {
+        car: { type: Number, default: 0 },
+        bike: { type: Number, default: 0 }
     },
     base_price: {
         type: Number,
-        required: true
+        required: false // Deprecated, use price instead
+    },
+    price: {
+        car: { type: Number, default: 50 },
+        bike: { type: Number, default: 20 }
+    },
+    landmark: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Landmark',
+        required: false
+    },
+    landmarks: {
+        type: [String],
+        default: []
     },
     image_url: {
         type: String

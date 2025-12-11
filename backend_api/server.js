@@ -14,21 +14,84 @@ app.use(express.json());
 // MongoDB Connection
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.MONGO_URI || 'mongodb://mongo:27017/parkify', {
+        let mongoUri = process.env.MONGO_URI;
+
+        if (!mongoUri || mongoUri.includes('mongo:27017') || mongoUri.includes('localhost')) {
+            console.log('Using In-Memory MongoDB (No Docker/Local Mongo detected)');
+            const { MongoMemoryServer } = require('mongodb-memory-server');
+            const mongod = await MongoMemoryServer.create();
+            mongoUri = mongod.getUri();
+            console.log('In-Memory Mongo URI:', mongoUri);
+        }
+
+        await mongoose.connect(mongoUri, {
             useNewUrlParser: true,
             useUnifiedTopology: true,
         });
         console.log('MongoDB Connected');
+        await seedData();
     } catch (err) {
         console.error('MongoDB Connection Error:', err);
         setTimeout(connectDB, 5000); // Retry after 5 seconds
     }
 };
+
+const seedData = async () => {
+    try {
+        const count = await ParkingLot.countDocuments();
+        if (count === 0) {
+            console.log('Seeding Initial Data...');
+            const Landmark = require('./models/Landmark');
+
+            // Create Landmark
+            const landmark = await Landmark.create({
+                name: 'Phoenix Market City',
+                city: 'Pune',
+                location: { type: 'Point', coordinates: [73.9167, 18.5626] },
+                type: 'Mall'
+            });
+
+            // Create Parking Lot
+            await ParkingLot.create({
+                name: 'Phoenix Mall Parking',
+                city: 'Pune',
+                location: { type: 'Point', coordinates: [73.9167, 18.5626] },
+                capacity: { car: 50, bike: 20 },
+                price: { car: 40, bike: 10 },
+                base_price: 40,
+                total_slots: 70,
+                landmark: landmark._id,
+                image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Phoenix_Market_City_Pune.jpg/1200px-Phoenix_Market_City_Pune.jpg',
+                rating: 4.5,
+                isVerified: true
+            });
+            // Create Default User
+            const User = require('./models/User');
+            const bcrypt = require('bcryptjs');
+            const hashedPassword = await bcrypt.hash('password123', 10);
+
+            await User.create({
+                name: 'Admin Landowner',
+                email: 'admin@parkify.com',
+                password: hashedPassword,
+                role: 'landowner'
+            });
+            console.log('Default User Seeded: admin@parkify.com / password123');
+
+            console.log('Data Seeded Successfully');
+        }
+    } catch (err) {
+        console.error('Seeding Failed:', err);
+    }
+};
+
 connectDB();
 
 // Models
 const ParkingLot = require('./models/ParkingLot');
 const bookingController = require('./controllers/bookingController');
+const landmarkController = require('./controllers/landmarkController');
+const landownerController = require('./controllers/landownerController');
 
 // Routes
 app.get('/', (req, res) => {
@@ -44,25 +107,41 @@ app.get('/api/cities', async (req, res) => {
     }
 });
 
-app.get('/api/parking', async (req, res) => {
-    const { city } = req.query;
-    try {
-        let query = {};
-        if (city) {
-            query.city = city;
-        }
-        const parkingLots = await ParkingLot.find(query).sort({ rating: -1 });
-        res.json(parkingLots);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
+// Landmark Routes
+app.get('/api/landmarks', landmarkController.getLandmarks);
+app.post('/api/landmarks', landmarkController.createLandmark);
+
+
+app.get('/api/parking', bookingController.getNearbyParking);
 
 // Booking Routes
-app.post('/api/book-slot', bookingController.createBooking);
+app.get('/api/parking/price', bookingController.checkPrice);
+app.post('/api/book-slot', bookingController.initiateBooking);
+app.post('/api/parking/verify', bookingController.verifyPayment);
+app.post('/api/scan/entry', require('./controllers/scanController').scanEntry);
+app.post('/api/scan/exit', require('./controllers/scanController').scanExit);
 app.post('/api/parking/register', bookingController.registerProperty);
-app.get('/api/landowner/stats', bookingController.getLandownerStats);
-app.get('/api/landowner/properties', bookingController.getOwnerProperties);
+app.get('/api/landowner/stats', landownerController.getLandownerStats);
+app.get('/api/landowner/live-view', landownerController.getLiveView);
+app.get('/api/landowner/properties', landownerController.getOwnerProperties);
+app.put('/api/landowner/properties/:id', require('./middleware/authMiddleware').protect, landownerController.updateProperty);
+app.delete('/api/landowner/properties/:id', require('./middleware/authMiddleware').protect, landownerController.deleteProperty);
+app.get('/api/landowner/analytics', landownerController.getAnalytics);
+app.get('/api/landowner/customers', landownerController.getCustomers);
+
+// Auth Routes
+const authController = require('./controllers/authController');
+app.post('/api/auth/register', authController.registerUser);
+app.post('/api/auth/login', authController.loginUser);
+app.get('/api/auth/me', require('./middleware/authMiddleware').protect, authController.getMe);
+app.put('/api/auth/profile', require('./middleware/authMiddleware').protect, authController.updateProfile);
+app.put('/api/auth/change-password', require('./middleware/authMiddleware').protect, authController.changePassword);
+app.get('/api/bookings/my', require('./middleware/authMiddleware').protect, bookingController.getUserBookings);
+app.post('/api/bookings/cancel', require('./middleware/authMiddleware').protect, bookingController.cancelBooking);
+app.post('/api/bookings/extend', require('./middleware/authMiddleware').protect, bookingController.extendBooking);
+
+// Start Scheduler
+require('./utils/scheduler')();
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

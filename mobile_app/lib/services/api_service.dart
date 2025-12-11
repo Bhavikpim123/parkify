@@ -34,7 +34,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> bookSlot(String userId, String parkingId, String vehicleNumber) async {
+  static Future<Map<String, dynamic>> initiateBooking(String userId, String parkingId, String vehicleNumber, String vehicleType, {String? bookingFor}) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/book-slot'),
       headers: {'Content-Type': 'application/json'},
@@ -42,13 +42,102 @@ class ApiService {
         'userId': userId,
         'parkingId': parkingId,
         'vehicleNumber': vehicleNumber,
+        'vehicleType': vehicleType,
+        if (bookingFor != null) 'bookingFor': bookingFor,
       }),
     );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
+      print('API: Booking Initiated Success: ${response.body}');
       return json.decode(response.body);
     } else {
-      throw Exception('Failed to book slot');
+      print('API: Booking Initiation Failed: ${response.body}');
+      throw Exception('Failed to initiate booking: ${response.body}');
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyPayment(String orderId, String paymentId, String signature, String bookingId) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/payment/verify'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'razorpay_order_id': orderId,
+        'razorpay_payment_id': paymentId,
+        'razorpay_signature': signature,
+        'bookingId': bookingId
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Payment verification failed');
+    }
+  }
+
+  static Future<List<dynamic>> searchLandmarks(String city, String query) async {
+    final response = await http.get(Uri.parse('$baseUrl/api/landmarks?city=$city&query=$query'));
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Failed to search landmarks');
+    }
+  }
+  static Future<Map<String, dynamic>> scanEntry(String qrData) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/entry/scan'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'qrData': qrData}),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Entry scan failed: ${response.body}');
+    }
+  }
+
+  static Future<Map<String, dynamic>> checkPrice(String parkingId, String vehicleType) async {
+    final response = await http.get(Uri.parse('$baseUrl/api/parking/price?parkingId=$parkingId&vehicleType=$vehicleType'));
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Failed to check price');
+    }
+  }
+  static Future<List<dynamic>> getMyBookings(String token) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/bookings/my'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Failed to load bookings');
+    }
+  }
+
+  static Future<Map<String, dynamic>> extendBooking(String bookingId, int minutes, String token) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/bookings/extend'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: json.encode({
+        'bookingId': bookingId,
+        'minutes': minutes,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Failed to extend booking: ${response.body}');
     }
   }
 }

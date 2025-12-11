@@ -1,55 +1,95 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { useNavigate, Link } from 'react-router-dom';
+import { LayoutDashboard, Lock, Mail } from 'lucide-react';
 
 const Login = () => {
-    const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const navigate = useNavigate();
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
-        // Mock Login - In real app, call API
-        if (email && password) {
-            localStorage.setItem('ownerId', 'owner_123'); // Mock Owner ID
+        try {
+            const res = await axios.post('http://localhost:3000/api/auth/login', { email, password });
+            localStorage.setItem('token', res.data.token);
+            localStorage.setItem('ownerId', res.data._id); // Storing ID for legacy support
+            localStorage.setItem('user', JSON.stringify(res.data));
             navigate('/dashboard');
+        } catch (err) {
+            setError(err.response?.data?.error || 'Login failed');
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-100">
-            <div className="bg-white p-8 rounded-lg shadow-md w-96">
-                <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">Parkify Partner</h2>
-                <form onSubmit={handleLogin}>
-                    <div className="mb-4">
-                        <label className="block text-gray-700 text-sm font-bold mb-2">Email</label>
-                        <input
-                            type="email"
-                            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                        />
+        <div className="min-h-screen bg-[#0A0E21] flex items-center justify-center p-4 relative overflow-hidden">
+            {/* Background Glow */}
+            <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[100px]"></div>
+            <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-cyan-600/20 rounded-full blur-[100px]"></div>
+
+            <div className="bg-white/10 backdrop-blur-lg border border-white/20 p-8 rounded-2xl shadow-2xl w-full max-w-md relative z-10">
+                <div className="flex justify-center mb-8">
+                    <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-cyan-500/30">
+                        <LayoutDashboard size={32} />
                     </div>
-                    <div className="mb-6">
-                        <label className="block text-gray-700 text-sm font-bold mb-2">Password</label>
-                        <input
-                            type="password"
-                            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                        />
+                </div>
+                <h2 className="text-3xl font-bold text-center text-white mb-2">Welcome Back</h2>
+                <p className="text-center text-gray-400 mb-8">Sign in to manage your properties</p>
+
+                {error && (
+                    <div className="bg-red-500/20 border border-red-500/50 text-red-200 p-3 rounded-lg mb-6 text-sm text-center">
+                        {error}
                     </div>
+                )}
+
+                <form onSubmit={handleLogin} className="space-y-6">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                        <div className="relative">
+                            <Mail className="absolute left-3 top-3 text-gray-400" size={20} />
+                            <input
+                                type="email"
+                                className="w-full pl-10 pr-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all"
+                                placeholder="you@example.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                        <div className="relative">
+                            <Lock className="absolute left-3 top-3 text-gray-400" size={20} />
+                            <input
+                                type="password"
+                                className="w-full pl-10 pr-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all"
+                                placeholder="••••••••"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                        </div>
+                    </div>
+
                     <button
                         type="submit"
-                        className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition duration-200"
+                        className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-cyan-500/30 transform hover:scale-[1.02]"
                     >
-                        Login
+                        Sign In
                     </button>
                 </form>
-                <p className="mt-4 text-center text-sm text-gray-600">
-                    Want to list your property? <span className="text-blue-600 cursor-pointer">Register here</span>
-                </p>
+
+                <div className="mt-6 text-center">
+                    <p className="text-gray-400">
+                        Don't have an account?{' '}
+                        <Link to="/register" className="text-cyan-400 font-semibold hover:text-cyan-300 hover:underline">
+                            Create Account
+                        </Link>
+                    </p>
+                </div>
             </div>
         </div>
     );

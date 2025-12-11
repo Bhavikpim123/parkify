@@ -7,7 +7,8 @@ const BookingSchema = new mongoose.Schema({
         unique: true
     },
     userId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
         required: true
     },
     parkingId: {
@@ -17,6 +18,12 @@ const BookingSchema = new mongoose.Schema({
     },
     slot: String,
     vehicleNumber: String,
+    vehicleType: {
+        type: String,
+        enum: ['car', 'bike'],
+        required: true,
+        default: 'car'
+    },
     startTime: {
         type: Date,
         default: Date.now
@@ -25,13 +32,24 @@ const BookingSchema = new mongoose.Schema({
     totalAmount: Number,
     status: {
         type: String,
-        enum: ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'],
-        default: 'CONFIRMED'
+        enum: ['PENDING', 'CONFIRMED', 'CANCELLED', 'PARKED', 'COMPLETED'],
+        default: 'PENDING'
     },
+    paymentOrderId: String,
+    paymentId: String,
     // Revenue Sharing Fields
     taxAmount: Number,
     platformFee: Number,
     ownerShare: Number,
+    entryTime: Date,
+    exitTime: Date,
+    actualStartTime: Date,
+    actualEndTime: Date,
+    lateArrivalsUsed: { type: Number, default: 0 },
+    overtimeMinutes: { type: Number, default: 0 },
+    priceMultiplier: { type: Number, default: 1 },
+    brownieEarned: { type: Number, default: 0 },
+    brownieUsed: { type: Number, default: 0 },
     createdAt: {
         type: Date,
         default: Date.now

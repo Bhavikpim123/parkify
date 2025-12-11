@@ -14,8 +14,8 @@ def read_root():
 
 @app.post("/predict")
 def predict_price(request: PredictRequest):
-    # Logic: If hour > 17 (5 PM), return multiplier 1.5, else 1.0
-    multiplier = 1.5 if request.hour > 17 else 1.0
+    # Logic: If hour > 15 (3 PM), return multiplier 1.5, else 1.0
+    multiplier = 1.5 if request.hour > 15 else 1.0
     return {"multiplier": multiplier}
 
 @app.post("/ocr-scan")
