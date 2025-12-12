@@ -140,6 +140,12 @@ app.get('/api/bookings/my', require('./middleware/authMiddleware').protect, book
 app.post('/api/bookings/cancel', require('./middleware/authMiddleware').protect, bookingController.cancelBooking);
 app.post('/api/bookings/extend', require('./middleware/authMiddleware').protect, bookingController.extendBooking);
 
+// Vehicle Routes
+const vehicleController = require('./controllers/vehicleController');
+app.get('/api/vehicles', require('./middleware/authMiddleware').protect, vehicleController.getUserVehicles);
+app.post('/api/vehicles', require('./middleware/authMiddleware').protect, vehicleController.addVehicle);
+app.delete('/api/vehicles/:id', require('./middleware/authMiddleware').protect, vehicleController.deleteVehicle);
+
 // Start Scheduler
 require('./utils/scheduler')();
 

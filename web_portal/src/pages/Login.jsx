@@ -23,34 +23,30 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#0A0E21] flex items-center justify-center p-4 relative overflow-hidden">
-            {/* Background Glow */}
-            <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[100px]"></div>
-            <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-cyan-600/20 rounded-full blur-[100px]"></div>
-
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 p-8 rounded-2xl shadow-2xl w-full max-w-md relative z-10">
+        <div className="min-h-screen bg-page flex items-center justify-center p-4 font-sans">
+            <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
                 <div className="flex justify-center mb-8">
-                    <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-cyan-500/30">
+                    <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center text-white shadow-lg shadow-primary/30 transform rotate-3">
                         <LayoutDashboard size={32} />
                     </div>
                 </div>
-                <h2 className="text-3xl font-bold text-center text-white mb-2">Welcome Back</h2>
-                <p className="text-center text-gray-400 mb-8">Sign in to manage your properties</p>
+                <h2 className="text-3xl font-bold text-center text-text-dark mb-2">Welcome Back</h2>
+                <p className="text-center text-gray-500 mb-8">Sign in to manage your properties</p>
 
                 {error && (
-                    <div className="bg-red-500/20 border border-red-500/50 text-red-200 p-3 rounded-lg mb-6 text-sm text-center">
+                    <div className="bg-red-50 border border-red-100 text-red-600 p-3 rounded-lg mb-6 text-sm text-center">
                         {error}
                     </div>
                 )}
 
                 <form onSubmit={handleLogin} className="space-y-6">
                     <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                        <label className="block text-sm font-semibold text-text-dark mb-2">Email Address</label>
                         <div className="relative">
                             <Mail className="absolute left-3 top-3 text-gray-400" size={20} />
                             <input
                                 type="email"
-                                className="w-full pl-10 pr-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all"
+                                className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-text-dark placeholder-gray-400 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
                                 placeholder="you@example.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -60,12 +56,12 @@ const Login = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                        <label className="block text-sm font-semibold text-text-dark mb-2">Password</label>
                         <div className="relative">
                             <Lock className="absolute left-3 top-3 text-gray-400" size={20} />
                             <input
                                 type="password"
-                                className="w-full pl-10 pr-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all"
+                                className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-text-dark placeholder-gray-400 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -76,16 +72,16 @@ const Login = () => {
 
                     <button
                         type="submit"
-                        className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-cyan-500/30 transform hover:scale-[1.02]"
+                        className="w-full bg-primary hover:bg-primary-hover text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-primary/30 transform hover:scale-[1.02]"
                     >
                         Sign In
                     </button>
                 </form>
 
                 <div className="mt-6 text-center">
-                    <p className="text-gray-400">
+                    <p className="text-gray-500">
                         Don't have an account?{' '}
-                        <Link to="/register" className="text-cyan-400 font-semibold hover:text-cyan-300 hover:underline">
+                        <Link to="/register" className="text-primary font-semibold hover:text-primary-hover hover:underline">
                             Create Account
                         </Link>
                     </p>

@@ -95,17 +95,17 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     final bool isFull = _bookedSlots.length > 15; // Mock logic for "Full"
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E21), // Dark Background
+      backgroundColor: const Color(0xFFF5F7FA), // Light Background
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF1A202C)),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           widget.parking['name'],
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.inter(color: const Color(0xFF1A202C), fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
@@ -142,12 +142,11 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
       margin: const EdgeInsets.all(20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF161B2E),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.grey.withOpacity(0.1),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -163,8 +162,8 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
                 children: [
                   Text(
                     'AI Analytics',
-                    style: GoogleFonts.outfit(
-                      color: Colors.cyanAccent,
+                    style: GoogleFonts.inter(
+                      color: const Color(0xFF3182CE),
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.5,
@@ -173,8 +172,8 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
                   const SizedBox(height: 5),
                   Text(
                     isFull ? 'Parking Full' : 'High Demand',
-                    style: GoogleFonts.outfit(
-                      color: isFull ? Colors.redAccent : Colors.white,
+                    style: GoogleFonts.inter(
+                      color: isFull ? Colors.redAccent : const Color(0xFF1A202C),
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
@@ -184,20 +183,19 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.cyanAccent.withOpacity(0.1),
+                  color: const Color(0xFFEBF8FF),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.cyanAccent.withOpacity(0.5)),
                 ),
                 child: Column(
                   children: [
                     Text(
                       'Current Rate',
-                      style: GoogleFonts.outfit(color: Colors.cyanAccent, fontSize: 10),
+                      style: GoogleFonts.inter(color: const Color(0xFF3182CE), fontSize: 10),
                     ),
                     Text(
                       '₹${_getPrice()}/hr',
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
+                      style: GoogleFonts.inter(
+                        color: const Color(0xFF1A202C),
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -208,7 +206,7 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
             ],
           ),
           const SizedBox(height: 20),
-          // Glowing AI Suggestion
+          // Clean AI Suggestion
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -216,13 +214,6 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
               color: Colors.amber.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.amber.withOpacity(0.5)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withOpacity(0.1),
-                  blurRadius: 10,
-                  spreadRadius: 1,
-                ),
-              ],
             ),
             child: Row(
               children: [
@@ -231,8 +222,8 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
                 Expanded(
                   child: Text(
                     '5 Slots likely to open in 15 mins',
-                    style: GoogleFonts.outfit(
-                      color: Colors.amber,
+                    style: GoogleFonts.inter(
+                      color: Colors.amber[800],
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -267,24 +258,31 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 15),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.cyanAccent.withOpacity(0.2) : const Color(0xFF161B2E),
+          color: isSelected ? const Color(0xFFEBF8FF) : Colors.white,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: isSelected ? Colors.cyanAccent : Colors.white.withOpacity(0.1),
+            color: isSelected ? const Color(0xFF3182CE) : Colors.grey.withOpacity(0.2),
           ),
+          boxShadow: [
+             if(!isSelected)
+             BoxShadow(
+                color: Colors.grey.withOpacity(0.05),
+                blurRadius: 5,
+             )
+          ]
         ),
         child: Column(
           children: [
             Icon(
               icon,
-              color: isSelected ? Colors.cyanAccent : Colors.white54,
+              color: isSelected ? const Color(0xFF3182CE) : Colors.grey,
               size: 28,
             ),
             const SizedBox(height: 5),
             Text(
               label,
-              style: GoogleFonts.outfit(
-                color: isSelected ? Colors.white : Colors.white54,
+              style: GoogleFonts.inter(
+                color: isSelected ? const Color(0xFF3182CE) : Colors.grey,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -298,9 +296,9 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _buildLegendItem('Available', Colors.greenAccent, false),
+        _buildLegendItem('Available', Colors.green, false),
         _buildLegendItem('Occupied', Colors.redAccent, true),
-        _buildLegendItem('Selected', Colors.cyanAccent, false, isSelected: true),
+        _buildLegendItem('Selected', const Color(0xFF3182CE), false, isSelected: true),
       ],
     );
   }
@@ -312,16 +310,16 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isSelected ? color : (isBooked ? color.withOpacity(0.2) : Colors.transparent),
+            color: isSelected ? color : (isBooked ? color.withOpacity(0.1) : Colors.white),
             border: Border.all(color: color),
             borderRadius: BorderRadius.circular(4),
           ),
           child: isBooked
               ? Icon(Icons.close, size: 12, color: color)
-              : (isSelected ? const Icon(Icons.check, size: 12, color: Colors.black) : null),
+              : (isSelected ? const Icon(Icons.check, size: 12, color: Colors.white) : null),
         ),
         const SizedBox(width: 8),
-        Text(label, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12)),
+        Text(label, style: GoogleFonts.inter(color: Colors.grey[700], fontSize: 12)),
       ],
     );
   }
@@ -358,19 +356,19 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
                   child: Container(
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? Colors.cyanAccent
-                          : (isBooked ? Colors.redAccent.withOpacity(0.1) : const Color(0xFF161B2E)),
+                          ? const Color(0xFF3182CE)
+                          : (isBooked ? Colors.red[50] : Colors.white),
                       border: Border.all(
                         color: isSelected
-                            ? Colors.cyanAccent
-                            : (isBooked ? Colors.redAccent.withOpacity(0.5) : Colors.greenAccent.withOpacity(0.3)),
+                            ? const Color(0xFF3182CE)
+                            : (isBooked ? Colors.red[200]! : Colors.green[200]!),
                         width: 1.5,
                       ),
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: Colors.cyanAccent.withOpacity(0.5),
+                                color: const Color(0xFF3182CE).withOpacity(0.3),
                                 blurRadius: 10,
                                 spreadRadius: 2,
                               )
@@ -379,13 +377,13 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
                     ),
                     child: Center(
                       child: isBooked
-                          ? const Icon(Icons.close, color: Colors.redAccent, size: 20)
+                          ? Icon(Icons.close, color: Colors.red[300], size: 20)
                           : isSelected
-                              ? const Icon(Icons.check, color: Colors.black, size: 24)
+                              ? const Icon(Icons.check, color: Colors.white, size: 24)
                               : Text(
                                   'P${index + 1}',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.greenAccent,
+                                  style: GoogleFonts.inter(
+                                    color: Colors.green[700],
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -407,24 +405,29 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161B2E),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            blurRadius: 10,
+          ),
+        ],
       ),
       child: Column(
         children: [
           SwitchListTile(
             title: Text(
               'Book for a Friend',
-              style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: const Color(0xFF1A202C), fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
               'Reserve a spot for someone else',
-              style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12),
+              style: GoogleFonts.inter(color: Colors.grey, fontSize: 12),
             ),
             value: _bookForFriend,
             onChanged: (value) => setState(() => _bookForFriend = value),
-            activeColor: Colors.cyanAccent,
+            activeColor: const Color(0xFF3182CE),
             contentPadding: EdgeInsets.zero,
           ),
           if (_bookForFriend)
@@ -432,17 +435,17 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
               padding: const EdgeInsets.only(top: 10),
               child: TextField(
                 controller: _friendNameController,
-                style: GoogleFonts.outfit(color: Colors.white),
+                style: GoogleFonts.inter(color: Colors.black),
                 decoration: InputDecoration(
                   hintText: "Enter Friend's Name",
-                  hintStyle: GoogleFonts.outfit(color: Colors.white30),
+                  hintStyle: GoogleFonts.inter(color: Colors.grey),
                   filled: true,
-                  fillColor: Colors.black.withOpacity(0.3),
+                  fillColor: Colors.grey[100],
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: const Icon(Icons.person_add, color: Colors.cyanAccent),
+                  prefixIcon: const Icon(Icons.person_add, color: Color(0xFF3182CE)),
                 ),
               ),
             ),
@@ -456,11 +459,11 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF161B2E),
+        color: Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.5),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -475,12 +478,12 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
               children: [
                 Text(
                   'Total Amount',
-                  style: GoogleFonts.outfit(color: Colors.white54, fontSize: 16),
+                  style: GoogleFonts.inter(color: Colors.grey[600], fontSize: 16),
                 ),
                 Text(
                   '₹$price',
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
+                  style: GoogleFonts.inter(
+                    color: const Color(0xFF1A202C),
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
@@ -509,32 +512,22 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
                       }
                     : null,
                 style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF3182CE),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey[300],
                   padding: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
                   ),
+                  elevation: 0,
                 ),
-                child: Ink(
-                  decoration: BoxDecoration(
-                    gradient: _selectedSlot != null
-                        ? const LinearGradient(
-                            colors: [Color(0xFF00C6FF), Color(0xFF0072FF)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          )
-                        : null,
-                    color: _selectedSlot == null ? Colors.grey[800] : null,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Container(
-                    alignment: Alignment.center,
-                    child: Text(
-                      'Book Now',
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                child: Container(
+                  alignment: Alignment.center,
+                  child: Text(
+                    'Book Now',
+                    style: GoogleFonts.inter(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),

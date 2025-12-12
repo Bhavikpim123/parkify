@@ -1,55 +1,29 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { MapPin, Building } from 'lucide-react';
+import Layout from '../components/Layout';
 
 const AddProperty = () => {
     const navigate = useNavigate();
-    const [landmarks, setLandmarks] = useState([]);
-    const [customLandmarks, setCustomLandmarks] = useState([]);
-    const [currentTag, setCurrentTag] = useState('');
     const [formData, setFormData] = useState({
         name: '',
         city: '',
         address: '',
         plot_area: '',
-        landmarkId: '',
+        landmark_1: '',
+        landmark_2: '',
+        landmark_3: '',
         capacityCar: '',
         capacityBike: '',
-        priceCar: '',
-        priceBike: '',
+        priceCar: '', // Base Price
+        priceBike: '', // Base Price
         ownerId: localStorage.getItem('ownerId') || 'owner_123'
     });
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
-
-        if (name === 'city' && value.length > 2) {
-            fetchLandmarks(value);
-        }
-    };
-
-    const handleTagKeyDown = (e) => {
-        if (e.key === 'Enter' && currentTag.trim()) {
-            e.preventDefault();
-            if (!customLandmarks.includes(currentTag.trim())) {
-                setCustomLandmarks([...customLandmarks, currentTag.trim()]);
-            }
-            setCurrentTag('');
-        }
-    };
-
-    const removeTag = (tagToRemove) => {
-        setCustomLandmarks(customLandmarks.filter(tag => tag !== tagToRemove));
-    };
-
-    const fetchLandmarks = async (city) => {
-        try {
-            const res = await axios.get(`http://localhost:3000/api/landmarks?city=${city}`);
-            setLandmarks(res.data);
-        } catch (err) {
-            console.error(err);
-        }
     };
 
     const handleSubmit = async (e) => {
@@ -57,7 +31,7 @@ const AddProperty = () => {
         try {
             const payload = {
                 ...formData,
-                landmarkId: formData.landmarkId || null, // Send null if empty string
+                landmarks: [formData.landmark_1, formData.landmark_2, formData.landmark_3].filter(Boolean),
                 capacity: {
                     car: formData.capacityCar || 0,
                     bike: formData.capacityBike || 0
@@ -66,8 +40,7 @@ const AddProperty = () => {
                     car: formData.priceCar || 0,
                     bike: formData.priceBike || 0
                 },
-                location: { type: 'Point', coordinates: [73.8567, 18.5204] }, // Mock Lat/Lng for Pune
-                landmarks: customLandmarks
+                location: { type: 'Point', coordinates: [73.8567, 18.5204] } // Mock Lat/Lng for Pune
             };
             await axios.post('http://localhost:3000/api/parking/register', payload);
             alert('Property Registered Successfully!');
@@ -79,100 +52,134 @@ const AddProperty = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#0A0E21] p-8 relative overflow-hidden">
-            {/* Background Glow */}
-            <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[100px]"></div>
-            <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[100px]"></div>
-
-            <div className="max-w-2xl mx-auto bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl p-8 relative z-10">
-                <h2 className="text-3xl font-bold mb-8 text-white bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-400">List Your Property</h2>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="grid grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-gray-300 text-sm font-medium mb-2">Property Name</label>
-                            <input name="name" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" required />
+        <Layout>
+            <div className="min-h-screen bg-page p-8 font-sans">
+                <div className="max-w-3xl mx-auto">
+                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                        <div className="flex items-center gap-3 mb-8 pb-6 border-b border-gray-100">
+                            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                                <Building size={24} />
+                            </div>
+                            <div>
+                                <h2 className="text-2xl font-bold text-text-dark">List Your Property</h2>
+                                <p className="text-gray-500 text-sm">Fill in the details to register a new parking lot</p>
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-gray-300 text-sm font-medium mb-2">City</label>
-                            <input name="city" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" required />
-                        </div>
-                    </div>
 
-                    <div>
-                        <label className="block text-gray-300 text-sm font-medium mb-2">Nearby Landmarks (Tags)</label>
-                        <div className="flex flex-wrap gap-2 mb-3">
-                            {customLandmarks.map((tag, index) => (
-                                <span key={index} className="bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-semibold px-3 py-1 rounded-full flex items-center">
-                                    {tag}
-                                    <button type="button" onClick={() => removeTag(tag)} className="ml-2 text-cyan-400 hover:text-cyan-200">×</button>
-                                </span>
-                            ))}
-                        </div>
-                        <input
-                            type="text"
-                            value={currentTag}
-                            onChange={(e) => setCurrentTag(e.target.value)}
-                            onKeyDown={handleTagKeyDown}
-                            placeholder="Type and press Enter to add landmarks..."
-                            className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all placeholder-gray-500"
-                        />
-                    </div>
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-text-dark text-sm font-semibold mb-2">Property Name <span className="text-red-500">*</span></label>
+                                    <input
+                                        name="name"
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                        placeholder="e.g. City Center Mall Parking"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-text-dark text-sm font-semibold mb-2">City <span className="text-red-500">*</span></label>
+                                    <input
+                                        name="city"
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                        placeholder="e.g. Pune"
+                                        required
+                                    />
+                                </div>
+                            </div>
 
-                    <div>
-                        <label className="block text-gray-300 text-sm font-medium mb-2">Primary Landmark (For Search)</label>
-                        <select name="landmarkId" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all">
-                            <option value="" className="bg-gray-900">Select Landmark</option>
-                            {landmarks.map(l => (
-                                <option key={l._id} value={l._id} className="bg-gray-900">{l.name} ({l.type})</option>
-                            ))}
-                        </select>
-                    </div>
+                            {/* Landmark Fields */}
+                            <div className="grid grid-cols-1 gap-4">
+                                <label className="block text-text-dark text-sm font-semibold">Nearby Landmarks (For Search) <span className="text-red-500">*</span></label>
+                                <div className="grid grid-cols-3 gap-4">
+                                    <input
+                                        name="landmark_1"
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                        placeholder="Landmark 1 (e.g. Hospital)"
+                                        required
+                                    />
+                                    <input
+                                        name="landmark_2"
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                        placeholder="Landmark 2 (e.g. Mall)"
+                                        required
+                                    />
+                                    <input
+                                        name="landmark_3"
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                        placeholder="Landmark 3 (e.g. Station)"
+                                        required
+                                    />
+                                </div>
+                            </div>
 
-                    <div>
-                        <label className="block text-gray-300 text-sm font-medium mb-2">Address</label>
-                        <textarea name="address" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" rows="3" required></textarea>
-                    </div>
-                    <div>
-                        <label className="block text-gray-300 text-sm font-medium mb-2">Plot Area (sq ft)</label>
-                        <input name="plot_area" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" placeholder="e.g. 1500" required />
-                        <p className="text-xs text-gray-500 mt-2">We will automatically calculate slots if capacity is left blank.</p>
-                    </div>
+                            <div>
+                                <label className="block text-text-dark text-sm font-semibold mb-2">Address <span className="text-red-500">*</span></label>
+                                <textarea
+                                    name="address"
+                                    onChange={handleChange}
+                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                    rows="3"
+                                    placeholder="Full street address..."
+                                    required
+                                ></textarea>
+                            </div>
+                            <div>
+                                <label className="block text-text-dark text-sm font-semibold mb-2">Plot Area (sq ft) <span className="text-red-500">*</span></label>
+                                <input
+                                    name="plot_area"
+                                    type="number"
+                                    onChange={handleChange}
+                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"
+                                    placeholder="e.g. 1500"
+                                    required
+                                />
+                                <p className="text-xs text-gray-500 mt-2">We will automatically calculate slots if capacity is left blank.</p>
+                            </div>
 
-                    <div className="grid grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-gray-300 text-sm font-medium mb-2">Car Capacity (Optional)</label>
-                            <input name="capacityCar" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" />
-                        </div>
-                        <div>
-                            <label className="block text-gray-300 text-sm font-medium mb-2">Bike Capacity (Optional)</label>
-                            <input name="capacityBike" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" />
-                        </div>
-                    </div>
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-text-dark text-sm font-semibold mb-2">Car Capacity <span className="text-red-500">*</span></label>
+                                    <input name="capacityCar" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400" required />
+                                </div>
+                                <div>
+                                    <label className="block text-text-dark text-sm font-semibold mb-2">Bike Capacity <span className="text-red-500">*</span></label>
+                                    <input name="capacityBike" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400" required />
+                                </div>
+                            </div>
 
-                    <div className="grid grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-gray-300 text-sm font-medium mb-2">Car Price/Hr (Optional)</label>
-                            <input name="priceCar" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" />
-                        </div>
-                        <div>
-                            <label className="block text-gray-300 text-sm font-medium mb-2">Bike Price/Hr (Optional)</label>
-                            <input name="priceBike" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none transition-all" />
-                        </div>
-                    </div>
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-text-dark text-sm font-semibold mb-2">Car Base Price (₹) <span className="text-red-500">*</span></label>
+                                    <input name="priceCar" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400" required />
+                                </div>
+                                <div>
+                                    <label className="block text-text-dark text-sm font-semibold mb-2">Bike Base Price (₹) <span className="text-red-500">*</span></label>
+                                    <input name="priceBike" type="number" onChange={handleChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-text-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400" required />
+                                </div>
+                            </div>
 
-                    <div className="mb-6 p-4 bg-blue-500/10 rounded-xl border border-blue-500/20">
-                        <p className="text-sm text-blue-300 font-semibold flex items-center gap-2">
-                            <span>📍</span> Map Location
-                        </p>
-                        <p className="text-xs text-blue-400/80 mt-1">Clicking on map is disabled in this demo. Defaulting to Pune Center.</p>
-                    </div>
+                            <div className="mb-6 p-4 bg-orange-50 rounded-lg border border-orange-100 flex items-start gap-3">
+                                <span className="text-xl">📍</span>
+                                <div>
+                                    <p className="text-sm text-orange-800 font-semibold">Map Location Verification</p>
+                                    <p className="text-xs text-orange-600/80 mt-1">Default location (Pune Center) will be used. Map selection is disabled in this version.</p>
+                                </div>
+                            </div>
 
-                    <button type="submit" className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-emerald-500/20 transform hover:scale-[1.02]">
-                        Submit Property
-                    </button>
-                </form>
+                            <button type="submit" className="w-full bg-primary hover:bg-primary-hover text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-primary/20 transform hover:scale-[1.01]">
+                                Submit Property
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
-        </div>
+        </Layout>
     );
 };
 

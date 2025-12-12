@@ -9,18 +9,16 @@ class PaymentScreen extends StatefulWidget {
   final String slotName;
   final int price;
   final String vehicleType;
+  final String? bookingFor;
 
   const PaymentScreen({
     super.key,
     required this.parking,
     required this.slotName,
     required this.price,
-
     required this.vehicleType,
     this.bookingFor,
   });
-
-  final String? bookingFor;
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -60,7 +58,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
         'user_123', // Mock User ID
         widget.parking['_id'] ?? 'mock_parking_id',
         _vehicleController.text,
-
         widget.vehicleType,
         bookingFor: widget.bookingFor,
       );
@@ -156,12 +153,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: const Color(0xFFF5F7FA), // Light Background
       appBar: AppBar(
-        title: Text('Checkout', style: GoogleFonts.poppins(color: Colors.black)),
-        backgroundColor: Colors.white,
+        title: Text('Checkout', style: GoogleFonts.inter(color: const Color(0xFF1A202C), fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF1A202C)),
+          onPressed: () => Navigator.pop(context),
+        ),
+        centerTitle: true,
       ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -170,8 +171,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           children: [
             Text(
               'Booking Summary',
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.inter(
                 fontSize: 20,
+                color: const Color(0xFF1A202C),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -183,7 +185,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.grey.withOpacity(0.1),
                     blurRadius: 10,
                     offset: const Offset(0, 5),
                   ),
@@ -208,17 +210,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
               child: ElevatedButton(
                 onPressed: _isProcessing ? null : _startPaymentFlow,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF003366),
+                  backgroundColor: const Color(0xFF3182CE), // Primary Blue
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(15),
                   ),
+                  elevation: 0,
                 ),
                 child: _isProcessing
                     ? const CircularProgressIndicator(color: Colors.white)
                     : Text(
                         'Pay Now',
-                        style: GoogleFonts.poppins(
+                        style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -237,15 +240,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
       children: [
         Text(
           label,
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             color: Colors.grey[600],
             fontSize: 16,
           ),
         ),
         Text(
           value,
-          style: GoogleFonts.poppins(
-            color: Colors.black,
+          style: GoogleFonts.inter(
+            color: const Color(0xFF1A202C),
             fontSize: 16,
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
           ),

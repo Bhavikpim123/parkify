@@ -12,7 +12,7 @@ class ApiService {
     } else {
       // Physical Device (Local IP)
       // Replace with your machine's IP if different
-      return 'http://10.97.147.98:3000'; 
+      return 'http://172.23.80.16:3000'; 
     }
   }
 

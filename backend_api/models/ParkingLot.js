@@ -10,6 +10,10 @@ const parkingLotSchema = new mongoose.Schema({
         required: true,
         index: true
     },
+    address: {
+        type: String,
+        required: true
+    },
     location: {
         type: {
             type: String,

@@ -81,18 +81,77 @@ class AuthService {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      // Update stored user data
+      // Update stored user data if needed
       final prefs = await SharedPreferences.getInstance();
-      // Merge with existing token if needed, or just update user part
-      // Here we assume data is the user object. We need to keep the token.
       final currentData = await getUser();
       if (currentData != null) {
-         data['token'] = currentData['token']; // Preserve token
+         data['token'] = currentData['token']; 
       }
-      await _saveSession(token, data);
+      await _saveSession(token ?? currentData?['token'] ?? '', data);
       return data;
     } else {
       throw Exception('Failed to fetch profile');
+    }
+  }
+
+  // --- Vehicle Methods ---
+
+  static Future<List<dynamic>> getVehicles() async {
+    final token = await getToken();
+    if (token == null) throw Exception('No token found');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/vehicles'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception('Failed to fetch vehicles');
+    }
+  }
+
+  static Future<Map<String, dynamic>> addVehicle(String number, String type, String model) async {
+    final token = await getToken();
+    if (token == null) throw Exception('No token found');
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/vehicles'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'vehicleNumber': number,
+        'type': type,
+        'modelName': model
+      }),
+    );
+
+    if (response.statusCode == 201) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception(jsonDecode(response.body)['message'] ?? 'Failed to add vehicle');
+    }
+  }
+
+  static Future<void> deleteVehicle(String id) async {
+    final token = await getToken();
+    if (token == null) throw Exception('No token found');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/vehicles/$id'),
+      headers: {
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to delete vehicle');
     }
   }
 }

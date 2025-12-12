@@ -39,18 +39,19 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E21),
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF1A202C)),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'My Wallet',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.inter(color: const Color(0xFF1A202C), fontWeight: FontWeight.bold),
         ),
+        centerTitle: true,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -65,14 +66,14 @@ class _WalletScreenState extends State<WalletScreen> {
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF2E3192), Color(0xFF1BFFFF)],
+                        colors: [Color(0xFF3182CE), Color(0xFF63B3ED)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF1BFFFF).withOpacity(0.3),
+                          color: const Color(0xFF3182CE).withOpacity(0.3),
                           blurRadius: 20,
                           offset: const Offset(0, 10),
                         ),
@@ -83,15 +84,15 @@ class _WalletScreenState extends State<WalletScreen> {
                       children: [
                         Text(
                           'Total Balance',
-                          style: GoogleFonts.outfit(
-                            color: Colors.white.withOpacity(0.8),
+                          style: GoogleFonts.inter(
+                            color: Colors.white.withOpacity(0.9),
                             fontSize: 14,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '₹$_walletBalance.00',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             color: Colors.white,
                             fontSize: 36,
                             fontWeight: FontWeight.bold,
@@ -107,7 +108,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                 label: const Text('Add Money'),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.white,
-                                  foregroundColor: const Color(0xFF2E3192),
+                                  foregroundColor: const Color(0xFF3182CE),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -125,16 +126,22 @@ class _WalletScreenState extends State<WalletScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.amber.withOpacity(0.1),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.grey.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withOpacity(0.2),
+                            color: const Color(0xFFF7FAFC),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(Icons.cookie, color: Colors.amber),
@@ -145,15 +152,15 @@ class _WalletScreenState extends State<WalletScreen> {
                           children: [
                             Text(
                               'Brownie Points',
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
+                              style: GoogleFonts.inter(
+                                color: const Color(0xFF1A202C),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
                             ),
                             Text(
                               '$_browniePoints Points Available',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 color: Colors.grey,
                                 fontSize: 12,
                               ),
@@ -165,7 +172,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           onPressed: () {},
                           child: Text(
                             'Redeem',
-                            style: GoogleFonts.outfit(color: Colors.amber),
+                            style: GoogleFonts.inter(color: const Color(0xFF3182CE)),
                           ),
                         ),
                       ],
@@ -176,8 +183,8 @@ class _WalletScreenState extends State<WalletScreen> {
                   // Transaction History
                   Text(
                     'Recent Transactions',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
+                    style: GoogleFonts.inter(
+                      color: const Color(0xFF1A202C),
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -194,7 +201,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     'Added to Wallet',
                     'Yesterday, 5:00 PM',
                     '+ ₹500.00',
-                    Colors.greenAccent,
+                    Colors.green,
                   ),
                   _buildTransactionItem(
                     'Parking at FC Road',
@@ -213,15 +220,21 @@ class _WalletScreenState extends State<WalletScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.05),
+            blurRadius: 10,
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: const Color(0xFFF7FAFC),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
@@ -237,14 +250,14 @@ class _WalletScreenState extends State<WalletScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
+                  style: GoogleFonts.inter(
+                    color: const Color(0xFF1A202C),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
                   date,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     color: Colors.grey,
                     fontSize: 12,
                   ),
@@ -254,7 +267,7 @@ class _WalletScreenState extends State<WalletScreen> {
           ),
           Text(
             amount,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               color: color,
               fontWeight: FontWeight.bold,
               fontSize: 16,

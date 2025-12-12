@@ -1,8 +1,37 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
-body {
-  font-family: 'Outfit', sans-serif;
-  background-color: #0A0E21;
-  color: white;
+@theme {
+  --font-sans: 'Inter', sans-serif;
+
+  --color-primary: #3182CE;
+  --color-primary-hover: #2B6CB0;
+  --color-page: #F5F7FA;
+  --color-text-dark: #1A202C;
+  --color-text-grey: #718096;
+
+  --color-brand-emrald: #10B981;
+  /* Just ensuring we have common colors if needed, though Tailwind provides them. The error was specifically about custom ones. */
+}
+
+@layer base {
+  body {
+    @apply bg-page text-text-dark font-sans;
+  }
+}
+
+/* Custom Scrollbar for cleaner look */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400;
 }

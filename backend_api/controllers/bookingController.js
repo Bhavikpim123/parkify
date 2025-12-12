@@ -178,7 +178,7 @@ exports.verifyPayment = async (req, res) => {
 exports.registerProperty = async (req, res) => {
     try {
         console.log('Register Property Body:', req.body);
-        const { name, city, address, plot_area, ownerId, location, landmarkId, capacity, price } = req.body;
+        const { name, city, address, plot_area, ownerId, location, landmarkId, landmarks, capacity, price } = req.body;
 
         // Automated Calculation Logic if capacity not provided or zero
         let finalCapacity = capacity;
@@ -214,11 +214,12 @@ exports.registerProperty = async (req, res) => {
         const newProperty = new ParkingLot({
             name,
             city,
-            // address, // Schema doesn't have address, ignoring for now
+            address,
             plot_area,
             capacity: finalCapacity,
             price: finalPrice,
             landmark: landmarkId,
+            landmarks: landmarks || [],
             ownerId,
             location,
             isVerified: true // Auto-verify for demo

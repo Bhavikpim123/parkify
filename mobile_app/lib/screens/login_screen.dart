@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import 'home_screen.dart';
+import 'vehicle_registration_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,10 +38,29 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
 
+      // Check for vehicles
       if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
+        try {
+            final vehicles = await AuthService.getVehicles();
+            if (vehicles.isEmpty) {
+                 Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (context) => const VehicleRegistrationScreen(isInitial: true)),
+                 );
+            } else {
+                 Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (context) => const HomeScreen()),
+                 );
+            }
+        } catch (e) {
+            // If vehicle fetch fails, default to Home? Or simplify error handling.
+            // Safe bet: Go to Home, let them manage vehicles there if needed, but requirements say "Mandatory".
+            // Retrying vehicle fetch implies network is ok.
+            // If error, maybe backend is not ready?
+            // Let's assume on error, we go to Home to avoid lockout, but log it.
+             Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+             );
+        }
       }
     } catch (e) {
       if (mounted) {

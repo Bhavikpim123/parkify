@@ -52,21 +52,21 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E21),
+      backgroundColor: const Color(0xFFF5F7FA), // Light Background
       appBar: AppBar(
-        title: Text('My Bookings', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text('My Bookings', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: const Color(0xFF1A202C))),
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF1A202C)),
           onPressed: () => Navigator.pop(context),
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.cyanAccent,
-          labelColor: Colors.cyanAccent,
+          indicatorColor: const Color(0xFF3182CE),
+          labelColor: const Color(0xFF3182CE),
           unselectedLabelColor: Colors.grey,
-          labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+          labelStyle: GoogleFonts.inter(fontWeight: FontWeight.bold),
           tabs: const [
             Tab(text: 'Active'),
             Tab(text: 'History'),
@@ -74,9 +74,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.cyanAccent))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF3182CE)))
           : _error != null
-              ? Center(child: Text('Error: $_error', style: GoogleFonts.outfit(color: Colors.red)))
+              ? Center(child: Text('Error: $_error', style: GoogleFonts.inter(color: Colors.red)))
               : TabBarView(
                   controller: _tabController,
                   children: [
@@ -98,11 +98,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.history, size: 64, color: Colors.white24),
+            Icon(Icons.history, size: 64, color: Colors.grey[300]),
             const SizedBox(height: 16),
             Text(
               active ? 'No active bookings' : 'No past bookings',
-              style: GoogleFonts.outfit(color: Colors.white54),
+              style: GoogleFonts.inter(color: Colors.grey[500]),
             ),
           ],
         ),
@@ -119,9 +119,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -134,20 +140,20 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
                     Expanded(
                       child: Text(
                         booking['parkingId'] != null ? booking['parkingId']['name'] : 'Unknown Lot',
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+                        style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 18, color: const Color(0xFF1A202C)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: _getStatusColor(booking['status']).withOpacity(0.2),
+                        color: _getStatusColor(booking['status']).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: _getStatusColor(booking['status']).withOpacity(0.5)),
                       ),
                       child: Text(
                         booking['status'],
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: _getStatusColor(booking['status']),
@@ -170,28 +176,30 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
                   children: [
                     Text(
                       'Amount: ₹${booking['totalAmount']}',
-                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.cyanAccent),
+                      style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF3182CE)),
                     ),
                     Text(
                       DateTime.parse(booking['createdAt']).toLocal().toString().split('.')[0],
-                      style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey),
+                      style: GoogleFonts.inter(fontSize: 12, color: Colors.grey),
                     ),
                   ],
                 ),
                 if (active && isConfirmed) ...[
-                  const Divider(color: Colors.white10, height: 24),
+                  const Divider(color: Colors.grey, height: 24, thickness: 0.2),
                   Center(
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.withOpacity(0.2)),
                       ),
                       child: QrImageView(
                         data: booking['_id'],
                         version: QrVersions.auto,
                         size: 120.0,
                         backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF1A202C),
                       ),
                     ),
                   ),
@@ -199,7 +207,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
                   Center(
                     child: Text(
                       'Scan at Entry',
-                      style: GoogleFonts.outfit(fontSize: 12, color: Colors.white54),
+                      style: GoogleFonts.inter(fontSize: 12, color: Colors.grey),
                     ),
                   ),
                 ],
@@ -215,16 +223,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: const Color(0xFFF7FAFC),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: Colors.white70),
+          Icon(icon, size: 14, color: Colors.grey[600]),
           const SizedBox(width: 6),
           Text(
             label,
-            style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12),
+            style: GoogleFonts.inter(color: Colors.grey[700], fontSize: 12),
           ),
         ],
       ),
@@ -233,10 +241,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
 
   Color _getStatusColor(String status) {
     switch (status) {
-      case 'CONFIRMED': return Colors.greenAccent;
-      case 'COMPLETED': return Colors.blueAccent;
-      case 'CANCELLED': return Colors.redAccent;
-      default: return Colors.orangeAccent;
+      case 'CONFIRMED': return Colors.green;
+      case 'COMPLETED': return Colors.blue;
+      case 'CANCELLED': return Colors.red;
+      default: return Colors.orange;
     }
   }
 }
