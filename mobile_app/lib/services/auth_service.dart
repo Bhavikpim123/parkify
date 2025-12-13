@@ -53,6 +53,16 @@ class AuthService {
     await prefs.remove(_userKey);
   }
 
+  static Future<String?> getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userStr = prefs.getString(_userKey);
+     if (userStr != null) {
+      final userMap = jsonDecode(userStr);
+      return userMap['_id'] ?? userMap['id']; // Handle database variations
+    }
+    return null;
+  }
+
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
@@ -136,6 +146,27 @@ class AuthService {
       return jsonDecode(response.body);
     } else {
       throw Exception(jsonDecode(response.body)['message'] ?? 'Failed to add vehicle');
+    }
+  }
+
+  static Future<void> updateVehicle(String id, String number, String model) async {
+    final token = await getToken();
+    if (token == null) throw Exception('No token found');
+
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/vehicles/$id'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'vehicleNumber': number,
+        'modelName': model
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update vehicle');
     }
   }
 

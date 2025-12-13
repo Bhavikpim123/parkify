@@ -234,10 +234,27 @@ const Dashboard = () => {
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 flex gap-2">
-                                            <button className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="Edit Property">
+                                            <button
+                                                onClick={() => window.location.href = `/edit-property/${prop._id}`}
+                                                className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                                                title="Edit Property"
+                                            >
                                                 <Edit size={16} />
                                             </button>
-                                            <button className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors" title="Delete Property">
+                                            <button
+                                                onClick={async () => {
+                                                    if (window.confirm('Are you sure you want to delete this property?')) {
+                                                        try {
+                                                            await axios.delete(`http://localhost:3000/api/landowner/properties/${prop._id}`);
+                                                            setProperties(properties.filter(p => p._id !== prop._id));
+                                                        } catch (err) {
+                                                            alert('Failed to delete property');
+                                                        }
+                                                    }
+                                                }}
+                                                className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
+                                                title="Delete Property"
+                                            >
                                                 <Trash2 size={16} />
                                             </button>
                                         </td>

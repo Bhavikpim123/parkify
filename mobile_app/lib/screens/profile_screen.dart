@@ -6,6 +6,7 @@ import 'login_screen.dart';
 import 'wallet_screen.dart';
 import 'my_vehicles_screen.dart';
 import 'my_bookings_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -200,7 +201,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildMenuItem(Icons.directions_car, 'My Vehicles', () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const MyVehiclesScreen()));
             }),
-            // _buildMenuItem(Icons.settings, 'Settings', () {}), // Removed
+            _buildMenuItem(Icons.settings, 'Settings', () {
+                 Navigator.push(context, MaterialPageRoute(builder: (context) => const SettingsScreen()));
+            }),
             _buildMenuItem(Icons.help_outline, 'Help & Support', () {}),
             
             const SizedBox(height: 30),

@@ -34,7 +34,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> initiateBooking(String userId, String parkingId, String vehicleNumber, String vehicleType, {String? bookingFor}) async {
+  static Future<Map<String, dynamic>> initiateBooking(String userId, String parkingId, String vehicleNumber, String vehicleType, {String? bookingFor, String? startTime, String? endTime}) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/book-slot'),
       headers: {'Content-Type': 'application/json'},
@@ -44,6 +44,8 @@ class ApiService {
         'vehicleNumber': vehicleNumber,
         'vehicleType': vehicleType,
         if (bookingFor != null) 'bookingFor': bookingFor,
+        if (startTime != null) 'startTime': startTime,
+        if (endTime != null) 'endTime': endTime,
       }),
     );
 
@@ -58,7 +60,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> verifyPayment(String orderId, String paymentId, String signature, String bookingId) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/api/payment/verify'),
+      Uri.parse('$baseUrl/api/parking/verify'),
       headers: {'Content-Type': 'application/json'},
       body: json.encode({
         'razorpay_order_id': orderId,
@@ -71,7 +73,8 @@ class ApiService {
     if (response.statusCode == 200) {
       return json.decode(response.body);
     } else {
-      throw Exception('Payment verification failed');
+      print('API: Payment Verification Failed: ${response.statusCode} - ${response.body}');
+      throw Exception('Payment verification failed: ${response.statusCode} - ${response.body}');
     }
   }
 

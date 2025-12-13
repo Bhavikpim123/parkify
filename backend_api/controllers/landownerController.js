@@ -83,6 +83,18 @@ exports.getOwnerProperties = async (req, res) => {
     }
 };
 
+// @desc    Get Single Property
+// @route   GET /api/landowner/properties/:id
+exports.getPropertyById = async (req, res) => {
+    try {
+        const property = await ParkingLot.findById(req.params.id);
+        if (!property) return res.status(404).json({ error: 'Property not found' });
+        res.json(property);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
 // @desc    Update Property
 // @route   PUT /api/landowner/properties/:id
 exports.updateProperty = async (req, res) => {

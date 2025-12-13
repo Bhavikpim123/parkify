@@ -41,7 +41,17 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
   void _addVehicle() {
     showDialog(
       context: context,
-      builder: (context) => _AddVehicleDialog(onAdd: _fetchVehicles),
+      builder: (context) => _VehicleDialog(onSave: _fetchVehicles),
+    );
+  }
+
+  void _editVehicle(Map<String, dynamic> vehicle) {
+    showDialog(
+      context: context,
+      builder: (context) => _VehicleDialog(
+        onSave: _fetchVehicles,
+        vehicle: vehicle,
+      ),
     );
   }
 
@@ -131,6 +141,10 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
                           ),
                         ),
                         IconButton(
+                          icon: const Icon(Icons.edit, color: Colors.blueAccent),
+                          onPressed: () => _editVehicle(vehicle),
+                        ),
+                        IconButton(
                           icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                           onPressed: () => _deleteVehicle(vehicle['_id']),
                         ),
@@ -148,29 +162,51 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
   }
 }
 
-class _AddVehicleDialog extends StatefulWidget {
-    final VoidCallback onAdd;
-    const _AddVehicleDialog({required this.onAdd});
+class _VehicleDialog extends StatefulWidget {
+    final VoidCallback onSave;
+    final Map<String, dynamic>? vehicle; // If provided, we are in Edit mode
+
+    const _VehicleDialog({required this.onSave, this.vehicle});
 
     @override
-    __AddVehicleDialogState createState() => __AddVehicleDialogState();
+    __VehicleDialogState createState() => __VehicleDialogState();
 }
 
-class __AddVehicleDialogState extends State<_AddVehicleDialog> {
+class __VehicleDialogState extends State<_VehicleDialog> {
     final _numberController = TextEditingController();
     final _modelController = TextEditingController();
     String _type = 'Car';
     bool _loading = false;
 
+    @override
+    void initState() {
+      super.initState();
+      if (widget.vehicle != null) {
+        _numberController.text = widget.vehicle!['vehicleNumber'];
+        _modelController.text = widget.vehicle!['modelName'];
+        _type = widget.vehicle!['type'];
+      }
+    }
+
     Future<void> _submit() async {
         setState(() => _loading = true);
         try {
-            await AuthService.addVehicle(
-                _numberController.text.trim().toUpperCase(),
-                _type,
-                _modelController.text.trim()
-            );
-            widget.onAdd();
+            if (widget.vehicle == null) {
+              // Add Mode
+              await AuthService.addVehicle(
+                  _numberController.text.trim().toUpperCase(),
+                  _type,
+                  _modelController.text.trim()
+              );
+            } else {
+              // Edit Mode
+              await AuthService.updateVehicle(
+                  widget.vehicle!['_id'],
+                  _numberController.text.trim().toUpperCase(),
+                  _modelController.text.trim()
+              );
+            }
+            widget.onSave();
             Navigator.pop(context);
         } catch (e) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -181,9 +217,10 @@ class __AddVehicleDialogState extends State<_AddVehicleDialog> {
 
     @override
     Widget build(BuildContext context) {
+        final isEdit = widget.vehicle != null;
         return AlertDialog(
         backgroundColor: Colors.white,
-        title: Text('Add New Vehicle', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
+        title: Text(isEdit ? 'Edit Vehicle' : 'Add New Vehicle', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -219,7 +256,7 @@ class __AddVehicleDialogState extends State<_AddVehicleDialog> {
           ElevatedButton(
             onPressed: _loading ? null : _submit,
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF3182CE)),
-            child: _loading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Add', style: TextStyle(color: Colors.white)),
+            child: _loading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(isEdit ? 'Update' : 'Add', style: const TextStyle(color: Colors.white)),
           ),
         ],
       );

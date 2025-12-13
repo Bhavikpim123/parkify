@@ -14,7 +14,7 @@ class BookingScreen extends StatefulWidget {
 
 class _BookingScreenState extends State<BookingScreen> with SingleTickerProviderStateMixin {
   // Mock Data: Slots 2, 5, 8 are booked
-  final List<int> _bookedSlots = [2, 5, 8, 10, 11, 12, 15]; // More booked for "Full" effect
+  final List<int> _bookedSlots = [2, 5, 8, 10, 11, 12, 15];
   String _vehicleType = 'car';
   int? _dynamicPrice;
   bool _isPeak = false;
@@ -23,6 +23,15 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
   late final Animation<double> _shakeAnimation;
   bool _isZoomed = false;
   int? _selectedSlot;
+  
+  DateTimeRange? _selectedDateRange;
+  TimeOfDay? _startTime;
+  TimeOfDay? _endTime;
+
+  // Guest Booking State
+  bool _bookForFriend = false;
+  final TextEditingController _friendNameController = TextEditingController();
+  final TextEditingController _friendVehicleController = TextEditingController();
 
   @override
   void initState() {
@@ -41,6 +50,13 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
         _isZoomed = true;
       });
     });
+    
+    // Default Time: Now to Now + 1hr
+    final now = DateTime.now();
+    _selectedDateRange = DateTimeRange(start: now, end: now);
+    _startTime = TimeOfDay.fromDateTime(now);
+    _endTime = TimeOfDay.fromDateTime(now.add(const Duration(hours: 1)));
+    
     _fetchPrice();
   }
 
@@ -59,7 +75,44 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
   @override
   void dispose() {
     _shakeController.dispose();
+    _friendNameController.dispose();
+    _friendVehicleController.dispose();
     super.dispose();
+  }
+
+  // Helper to format Time
+  String _formatTime(TimeOfDay? time) {
+    if (time == null) return '--:--';
+    final now = DateTime.now();
+    final dt = DateTime(now.year, now.month, now.day, time.hour, time.minute);
+    return "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
+  }
+
+  // Duration Calculation
+  double _getDurationInHours() {
+     if (_startTime == null || _endTime == null) return 1.0;
+     final d1 = _startTime!.hour + _startTime!.minute / 60.0;
+     final d2 = _endTime!.hour + _endTime!.minute / 60.0;
+     var duration = d2 - d1;
+     if (duration <= 0) duration += 24; 
+     return duration;
+  }
+
+  int _getPrice() {
+    if (_dynamicPrice != null) return _dynamicPrice!;
+    if (widget.parking['price'] != null) {
+      if (widget.parking['price'] is Map) {
+         return widget.parking['price'][_vehicleType] ?? 50;
+      }
+      return 50; // Fallback
+    }
+    return widget.parking['base_price'] ?? 50;
+  }
+
+  String _getSlotName(int index) {
+    final row = String.fromCharCode(65 + (index ~/ 4)); // A, B, C...
+    final col = (index % 4) + 1;
+    return '$row-$col';
   }
 
   void _handleSlotTap(int index) {
@@ -76,26 +129,10 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     }
   }
 
-  String _getSlotName(int index) {
-    final row = String.fromCharCode(65 + (index ~/ 4)); // A, B, C...
-    final col = (index % 4) + 1;
-    return '$row-$col';
-  }
-
-  int _getPrice() {
-    if (_dynamicPrice != null) return _dynamicPrice!;
-    if (widget.parking['price'] != null) {
-      return widget.parking['price'][_vehicleType] ?? 50;
-    }
-    return widget.parking['base_price'] ?? 50;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bool isFull = _bookedSlots.length > 15; // Mock logic for "Full"
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA), // Light Background
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -111,15 +148,16 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
       ),
       body: Column(
         children: [
-          // AI Analytics Card (Top)
-          _buildAIAnalyticsCard(isFull),
-
+          _buildAIAnalyticsCard(), 
+          
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                   _buildTimeSelector(),
+                   const SizedBox(height: 20),
                   _buildVehicleSelector(),
                   const SizedBox(height: 20),
                   _buildLegend(),
@@ -137,7 +175,78 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildAIAnalyticsCard(bool isFull) {
+  Widget _buildTimeSelector() {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10)],
+        ),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+                Text('Select Duration', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 12),
+                Row(
+                    children: [
+                        Expanded(
+                            child: InkWell(
+                                onTap: () async {
+                                    final picked = await showTimePicker(context: context, initialTime: _startTime ?? TimeOfDay.now());
+                                    if(picked != null) setState(() => _startTime = picked);
+                                },
+                                child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                        border: Border.all(color: Colors.grey[300]!),
+                                        borderRadius: BorderRadius.circular(10)
+                                    ),
+                                    child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                            Text('Arrival', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                            Text(_formatTime(_startTime), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))
+                                        ],
+                                    ),
+                                ),
+                            ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Icon(Icons.arrow_forward, color: Colors.grey),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: InkWell(
+                                onTap: () async {
+                                    final picked = await showTimePicker(context: context, initialTime: _endTime ?? TimeOfDay.now());
+                                    if(picked != null) setState(() => _endTime = picked);
+                                },
+                                child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                        border: Border.all(color: Colors.grey[300]!),
+                                        borderRadius: BorderRadius.circular(10)
+                                    ),
+                                    child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                            Text('Departure', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                            Text(_formatTime(_endTime), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))
+                                        ],
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                )
+            ],
+        ),
+      );
+  }
+
+  Widget _buildAIAnalyticsCard() {
+    // Simplified logic
+    final bool isFull = _bookedSlots.length > 15;
     return Container(
       margin: const EdgeInsets.all(20),
       padding: const EdgeInsets.all(20),
@@ -206,7 +315,6 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
             ],
           ),
           const SizedBox(height: 20),
-          // Clean AI Suggestion
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -398,9 +506,6 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
     );
   }
 
-  bool _bookForFriend = false;
-  final TextEditingController _friendNameController = TextEditingController();
-
   Widget _buildBookForFriend() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -431,23 +536,39 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
             contentPadding: EdgeInsets.zero,
           ),
           if (_bookForFriend)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: TextField(
-                controller: _friendNameController,
-                style: GoogleFonts.inter(color: Colors.black),
-                decoration: InputDecoration(
-                  hintText: "Enter Friend's Name",
-                  hintStyle: GoogleFonts.inter(color: Colors.grey),
-                  filled: true,
-                  fillColor: Colors.grey[100],
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: TextField(
+                    controller: _friendNameController,
+                    style: GoogleFonts.inter(color: Colors.black),
+                    decoration: InputDecoration(
+                      hintText: "Friend's Name",
+                      hintStyle: GoogleFonts.inter(color: Colors.grey),
+                      filled: true,
+                      fillColor: Colors.grey[100],
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                      prefixIcon: const Icon(Icons.person, color: Color(0xFF3182CE)),
+                    ),
                   ),
-                  prefixIcon: const Icon(Icons.person_add, color: Color(0xFF3182CE)),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: TextField(
+                    controller: _friendVehicleController,
+                    style: GoogleFonts.inter(color: Colors.black),
+                    decoration: InputDecoration(
+                      hintText: "Friend's Vehicle Number",
+                      hintStyle: GoogleFonts.inter(color: Colors.grey),
+                      filled: true,
+                      fillColor: Colors.grey[100],
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                      prefixIcon: const Icon(Icons.directions_car, color: Color(0xFF3182CE)),
+                    ),
+                  ),
+                ),
+              ],
             ),
         ],
       ),
@@ -455,7 +576,10 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
   }
 
   Widget _buildBottomBar() {
-    final price = _getPrice();
+    final pricePerHour = _getPrice(); // Base price logic
+    final duration = _getDurationInHours();
+    final totalPrice = (pricePerHour * duration).ceil();
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -477,11 +601,11 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Total Amount',
+                  'Total Amount (${duration.toStringAsFixed(1)} hrs)',
                   style: GoogleFonts.inter(color: Colors.grey[600], fontSize: 16),
                 ),
                 Text(
-                  '₹$price',
+                  '₹$totalPrice',
                   style: GoogleFonts.inter(
                     color: const Color(0xFF1A202C),
                     fontSize: 24,
@@ -497,15 +621,26 @@ class _BookingScreenState extends State<BookingScreen> with SingleTickerProvider
               child: ElevatedButton(
                 onPressed: _selectedSlot != null
                     ? () {
+                        // Construct Dates
+                        final now = DateTime.now();
+                        final startDt = DateTime(now.year, now.month, now.day, _startTime!.hour, _startTime!.minute);
+                        var endDt = DateTime(now.year, now.month, now.day, _endTime!.hour, _endTime!.minute);
+                        if (endDt.isBefore(startDt)) {
+                             endDt = endDt.add(const Duration(days: 1)); // Next day assumption
+                        }
+
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => PaymentScreen(
                               parking: widget.parking,
                               slotName: _getSlotName(_selectedSlot!),
-                              price: price,
+                              price: totalPrice,
                               vehicleType: _vehicleType,
                               bookingFor: _bookForFriend ? _friendNameController.text : null,
+                              guestVehicle: _bookForFriend ? _friendVehicleController.text : null,
+                              startTime: startDt,
+                              endTime: endDt,
                             ),
                           ),
                         );

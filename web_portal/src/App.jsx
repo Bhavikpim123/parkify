@@ -7,6 +7,7 @@ import AddProperty from './pages/AddProperty';
 import Analytics from './pages/Analytics';
 import Customers from './pages/Customers';
 import Settings from './pages/Settings';
+import EditProperty from './pages/EditProperty';
 import GuardDashboard from './pages/GuardDashboard';
 
 const ProtectedRoute = ({ children }) => {
@@ -37,6 +38,14 @@ function App() {
           element={
             <ProtectedRoute>
               <AddProperty />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/edit-property/:id"
+          element={
+            <ProtectedRoute>
+              <EditProperty />
             </ProtectedRoute>
           }
         />

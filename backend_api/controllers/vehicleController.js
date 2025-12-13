@@ -47,6 +47,27 @@ exports.addVehicle = async (req, res) => {
     }
 };
 
+// Update a vehicle
+exports.updateVehicle = async (req, res) => {
+    try {
+        const { vehicleNumber, modelName } = req.body;
+        const vehicle = await Vehicle.findOne({ _id: req.params.id, user: req.user._id });
+
+        if (!vehicle) {
+            return res.status(404).json({ message: 'Vehicle not found' });
+        }
+
+        if (vehicleNumber) vehicle.vehicleNumber = vehicleNumber;
+        if (modelName) vehicle.modelName = modelName;
+
+        await vehicle.save();
+        res.json({ message: 'Vehicle updated', vehicle });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'Server error updating vehicle' });
+    }
+};
+
 // Delete a vehicle
 exports.deleteVehicle = async (req, res) => {
     try {

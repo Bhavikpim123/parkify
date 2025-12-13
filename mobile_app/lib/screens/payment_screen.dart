@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import 'ticket_screen.dart';
 
@@ -10,6 +11,9 @@ class PaymentScreen extends StatefulWidget {
   final int price;
   final String vehicleType;
   final String? bookingFor;
+  final String? guestVehicle;
+  final DateTime? startTime;
+  final DateTime? endTime;
 
   const PaymentScreen({
     super.key,
@@ -18,6 +22,9 @@ class PaymentScreen extends StatefulWidget {
     required this.price,
     required this.vehicleType,
     this.bookingFor,
+    this.guestVehicle,
+    this.startTime,
+    this.endTime,
   });
 
   @override
@@ -33,18 +40,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.guestVehicle != null && widget.guestVehicle!.isNotEmpty) {
+      _vehicleController.text = widget.guestVehicle!;
+    }
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
   }
-
-  @override
-  void dispose() {
-    _razorpay.clear();
-    super.dispose();
-  }
-
+// ...
   Future<void> _startPaymentFlow() async {
     print('Starting Payment Flow...');
     setState(() {
@@ -52,19 +56,43 @@ class _PaymentScreenState extends State<PaymentScreen> {
     });
 
     try {
-      // 1. Initiate Booking
+      // 1. Fetch Real User ID
+      final userId = await AuthService.getUserId();
+      if (userId == null) {
+          _showError('User not logged in');
+           setState(() => _isProcessing = false);
+          return;
+      }
+
+      // 2. Initiate Booking
       print('Initiating Booking API Call...');
       final initResult = await ApiService.initiateBooking(
-        'user_123', // Mock User ID
+        userId, 
         widget.parking['_id'] ?? 'mock_parking_id',
         _vehicleController.text,
         widget.vehicleType,
         bookingFor: widget.bookingFor,
+        startTime: widget.startTime?.toIso8601String(),
+        endTime: widget.endTime?.toIso8601String(),
       );
       print('Booking Initiated: $initResult');
 
       _currentBookingId = initResult['bookingId'];
 
+      // 3. BYPASS RAZORPAY (Dev Mode)
+      print('DEV MODE: Bypassing Razorpay. Proceeding directly to Ticket.');
+      
+      // Mock Success Response
+      final mockResponse = PaymentSuccessResponse(
+          'pay_bypass_${DateTime.now().millisecondsSinceEpoch}',
+          initResult['orderId'], 
+          'mock_signature_bypass',
+          null
+      );
+      
+      _handlePaymentSuccess(mockResponse);
+
+      /*
       // 2. Open Razorpay
       var options = {
         'key': initResult['key'],
@@ -83,6 +111,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       print('Opening Razorpay with options: $options');
       _razorpay.open(options);
+      */
 
     } catch (e) {
       print('CRITICAL ERROR in Payment Flow: $e');

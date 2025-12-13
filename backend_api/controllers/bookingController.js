@@ -12,7 +12,7 @@ const razorpay = new Razorpay({
 });
 
 exports.initiateBooking = async (req, res) => {
-    const { userId, parkingId, vehicleNumber, vehicleType, bookingFor } = req.body;
+    const { userId, parkingId, vehicleNumber, vehicleType, bookingFor, startTime, endTime } = req.body;
 
     try {
         const parkingLot = await ParkingLot.findById(parkingId);
@@ -20,20 +20,32 @@ exports.initiateBooking = async (req, res) => {
             return res.status(404).json({ error: 'Parking lot not found' });
         }
 
-        // 1. Check Capacity
-        const activeBookingsCount = await Booking.countDocuments({
+        // Validate Dates
+        const start = startTime ? new Date(startTime) : new Date();
+        const end = endTime ? new Date(endTime) : new Date(start.getTime() + 60 * 60 * 1000); // Default 1 hour
+
+        if (end <= start) {
+            return res.status(400).json({ error: 'End time must be after start time' });
+        }
+
+        const durationHours = (end - start) / (1000 * 60 * 60);
+
+        // 1. Check Capacity (Temporal Overlap)
+        // Find bookings that overlap with the requested window
+        const overlappingBookingsCount = await Booking.countDocuments({
             parkingId,
-            status: 'CONFIRMED',
-            vehicleType: vehicleType || 'car' // Default to car if not specified
+            status: { $in: ['CONFIRMED', 'PARKED'] }, // Only count active/confirmed
+            vehicleType: vehicleType || 'car',
+            $or: [
+                { startTime: { $lt: end }, endTime: { $gt: start } }
+            ]
         });
 
         const capacity = parkingLot.capacity ? parkingLot.capacity[vehicleType || 'car'] : 0;
+        const onlineCapacity = Math.floor(capacity * 0.9); // 90% rule
 
-        // Simple check: if active bookings >= capacity, deny.
-        // 90% Rule: Only 90% of slots are available for online booking
-        const onlineCapacity = Math.floor(capacity * 0.9);
-        if (activeBookingsCount >= onlineCapacity) {
-            return res.status(400).json({ error: 'Online booking limit reached (90% capacity). Remaining slots reserved for walk-ins.' });
+        if (overlappingBookingsCount >= onlineCapacity) {
+            return res.status(400).json({ error: 'No slots available for the selected time window.' });
         }
 
         // 2. Calculate Price
@@ -44,25 +56,25 @@ exports.initiateBooking = async (req, res) => {
             basePrice = parkingLot.base_price;
         }
 
-        // Dynamic Pricing Logic
-        const totalSlots = capacity; // Using capacity as total slots for this type
-        const occupiedSlots = activeBookingsCount;
-        const distanceKm = 0.5; // Mock distance for now, or calculate if user location provided
-        const trafficLevel = 5; // Mock traffic
+        // Dynamic Pricing Logic (Simplified for now, can be enhanced with ML later)
+        // Basic Multiplier based on occupancy
+        const occupancyRate = overlappingBookingsCount / capacity;
+        let priceMultiplier = 1.0;
+        if (occupancyRate > 0.8) priceMultiplier = 1.5; // Peak time
+        if (occupancyRate > 0.9) priceMultiplier = 2.0; // Super peak
 
-        const finalPrice = calculateDynamicPrice(basePrice, totalSlots, occupiedSlots, distanceKm, trafficLevel);
+        const finalPrice = Math.ceil(basePrice * durationHours * priceMultiplier);
 
         // 3. Create Razorpay Order
         let order;
         if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
             const options = {
-                amount: finalPrice * 100, // amount in smallest currency unit (paise)
+                amount: finalPrice * 100,
                 currency: "INR",
                 receipt: "order_rcptid_" + Math.random().toString(36).substring(7)
             };
             order = await razorpay.orders.create(options);
         } else {
-            // Mock Order for Demo/Testing without keys
             console.log('Using Mock Razorpay Order (No Keys Provided)');
             order = {
                 id: "order_" + Math.random().toString(36).substring(7),
@@ -73,19 +85,24 @@ exports.initiateBooking = async (req, res) => {
 
         // 4. Create Pending Booking
         const bookingId = 'BK-' + Math.random().toString(36).substr(2, 9).toUpperCase();
-        const slot = 'A-' + (activeBookingsCount + 1); // Simple slot assignment
+        // Slot assignment is tricky for future bookings. 
+        // We assign a "Floating Slot" here, actual slot can be assigned at entry or just 'A-X' for now.
+        const slot = 'A-' + (overlappingBookingsCount + 1);
 
         const newBooking = new Booking({
             bookingId,
             userId,
             parkingId,
             slot,
-            vehicleNumber,
+            vehicleNumber, // User's vehicle OR Guest's vehicle
             vehicleType: vehicleType || 'car',
+            startTime: start,
+            endTime: end,
             totalAmount: finalPrice,
             status: 'PENDING',
             paymentOrderId: order.id,
-            bookingFor: bookingFor || null
+            bookingFor: bookingFor || null, // Guest Name
+            priceMultiplier
         });
 
         await newBooking.save();
@@ -119,7 +136,7 @@ exports.verifyPayment = async (req, res) => {
             isValid = generated_signature === razorpay_signature;
 
             // Backdoor for testing
-            if (razorpay_signature === 'mock_signature') isValid = true;
+            if (razorpay_signature === 'mock_signature' || razorpay_signature === 'mock_signature_bypass') isValid = true;
         } else {
             // Mock Verification
             console.log('Using Mock Payment Verification');

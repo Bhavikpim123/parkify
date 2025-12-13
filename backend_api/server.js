@@ -124,6 +124,7 @@ app.post('/api/parking/register', bookingController.registerProperty);
 app.get('/api/landowner/stats', landownerController.getLandownerStats);
 app.get('/api/landowner/live-view', landownerController.getLiveView);
 app.get('/api/landowner/properties', landownerController.getOwnerProperties);
+app.get('/api/landowner/properties/:id', landownerController.getPropertyById);
 app.put('/api/landowner/properties/:id', require('./middleware/authMiddleware').protect, landownerController.updateProperty);
 app.delete('/api/landowner/properties/:id', require('./middleware/authMiddleware').protect, landownerController.deleteProperty);
 app.get('/api/landowner/analytics', landownerController.getAnalytics);
@@ -144,6 +145,7 @@ app.post('/api/bookings/extend', require('./middleware/authMiddleware').protect,
 const vehicleController = require('./controllers/vehicleController');
 app.get('/api/vehicles', require('./middleware/authMiddleware').protect, vehicleController.getUserVehicles);
 app.post('/api/vehicles', require('./middleware/authMiddleware').protect, vehicleController.addVehicle);
+app.put('/api/vehicles/:id', require('./middleware/authMiddleware').protect, vehicleController.updateVehicle);
 app.delete('/api/vehicles/:id', require('./middleware/authMiddleware').protect, vehicleController.deleteVehicle);
 
 // Start Scheduler

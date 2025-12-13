@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import 'ticket_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key});
@@ -16,17 +18,23 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
   bool _isLoading = true;
   String? _error;
   late TabController _tabController;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _fetchBookings();
+    // Refresh UI every minute for countdown
+    _timer = Timer.periodic(const Duration(minutes: 1), (timer) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _timer?.cancel();
     super.dispose();
   }
 
@@ -69,6 +77,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
           labelStyle: GoogleFonts.inter(fontWeight: FontWeight.bold),
           tabs: const [
             Tab(text: 'Active'),
+            Tab(text: 'Upcoming'),
             Tab(text: 'History'),
           ],
         ),
@@ -80,28 +89,44 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
               : TabBarView(
                   controller: _tabController,
                   children: [
-                    _buildBookingList(active: true),
-                    _buildBookingList(active: false),
+                    _buildBookingList(type: 'active'),
+                    _buildBookingList(type: 'upcoming'),
+                    _buildBookingList(type: 'history'),
                   ],
                 ),
     );
   }
 
-  Widget _buildBookingList({required bool active}) {
-    final filteredBookings = _bookings.where((b) {
-      final isCompleted = b['status'] == 'COMPLETED' || b['status'] == 'CANCELLED';
-      return active ? !isCompleted : isCompleted;
+  List<dynamic> _filterBookings(String type) {
+    final now = DateTime.now();
+    return _bookings.where((b) {
+      final status = b['status'];
+      final start = DateTime.parse(b['startTime']);
+      final end = b['endTime'] != null ? DateTime.parse(b['endTime']) : start.add(const Duration(hours: 2));
+
+      if (type == 'history') {
+        return status == 'COMPLETED' || status == 'CANCELLED' || (now.isAfter(end) && status != 'PARKED');
+      } else if (type == 'active') {
+        return (status == 'CONFIRMED' || status == 'PARKED') && now.isAfter(start) && now.isBefore(end);
+      } else if (type == 'upcoming') {
+        return (status == 'CONFIRMED' || status == 'PENDING') && now.isBefore(start);
+      }
+      return false;
     }).toList();
+  }
+
+  Widget _buildBookingList({required String type}) {
+    final filteredBookings = _filterBookings(type);
 
     if (filteredBookings.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.history, size: 64, color: Colors.grey[300]),
+            Icon(Icons.event_note, size: 64, color: Colors.grey[300]),
             const SizedBox(height: 16),
             Text(
-              active ? 'No active bookings' : 'No past bookings',
+              'No $type bookings',
               style: GoogleFonts.inter(color: Colors.grey[500]),
             ),
           ],
@@ -114,7 +139,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
       itemCount: filteredBookings.length,
       itemBuilder: (context, index) {
         final booking = filteredBookings[index];
-        final isConfirmed = booking['status'] == 'CONFIRMED';
+        final isConfirmed = booking['status'] == 'CONFIRMED' || booking['status'] == 'PARKED';
         
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
@@ -165,51 +190,53 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    _buildInfoChip(Icons.local_parking, 'Slot ${booking['slot']}'),
+                    _buildInfoChip(Icons.local_parking, 'Slot ${booking['slot'] ?? 'TBD'}'),
                     const SizedBox(width: 12),
                     _buildInfoChip(Icons.directions_car, booking['vehicleNumber']),
                   ],
                 ),
+                 const SizedBox(height: 8),
+                 Text(
+                    '${_formatDate(booking['startTime'])} - ${_formatTime(booking['endTime'])}',
+                    style: GoogleFonts.inter(color: Colors.grey[600], fontSize: 13),
+                 ),
+
                 const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Amount: ₹${booking['totalAmount']}',
-                      style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF3182CE)),
+                
+                // Countdown Timer for Active Bookings
+                if (type == 'active') ...[
+                    const Divider(),
+                    Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                            const Icon(Icons.timer, color: Colors.orange, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                                _getRemainingTime(booking['endTime']),
+                                style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.orange[800])
+                            )
+                        ],
                     ),
-                    Text(
-                      DateTime.parse(booking['createdAt']).toLocal().toString().split('.')[0],
-                      style: GoogleFonts.inter(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-                ),
-                if (active && isConfirmed) ...[
-                  const Divider(color: Colors.grey, height: 24, thickness: 0.2),
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                ],
+
+                const SizedBox(height: 12),
+                
+                if ((type == 'active' || type == 'upcoming') && isConfirmed) ...[
+                  SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                          onPressed: () {
+                              Navigator.push(context, MaterialPageRoute(builder: (context) => TicketScreen(bookingDetails: booking)));
+                          },
+                          icon: const Icon(Icons.confirmation_number_outlined),
+                          label: const Text('View Ticket'),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.black,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+                          ),
                       ),
-                      child: QrImageView(
-                        data: booking['_id'],
-                        version: QrVersions.auto,
-                        size: 120.0,
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF1A202C),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: Text(
-                      'Scan at Entry',
-                      style: GoogleFonts.inter(fontSize: 12, color: Colors.grey),
-                    ),
-                  ),
+                  )
                 ],
               ],
             ),
@@ -217,6 +244,27 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
         );
       },
     );
+  }
+
+  String _formatDate(String dateStr) {
+      final dt = DateTime.parse(dateStr).toLocal();
+      return '${dt.day}/${dt.month} ${dt.hour}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+  
+  String _formatTime(String? dateStr) {
+      if (dateStr == null) return '??:??';
+      final dt = DateTime.parse(dateStr).toLocal();
+      return '${dt.hour}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _getRemainingTime(String? endTimeStr) {
+      if (endTimeStr == null) return "Unknown";
+      final end = DateTime.parse(endTimeStr).toLocal();
+      final now = DateTime.now();
+      final diff = end.difference(now);
+
+      if (diff.isNegative) return "Expired";
+      return '${diff.inHours}h ${diff.inMinutes.remainder(60)}m left';
   }
 
   Widget _buildInfoChip(IconData icon, String label) {
@@ -231,7 +279,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
           Icon(icon, size: 14, color: Colors.grey[600]),
           const SizedBox(width: 6),
           Text(
-            label,
+            label, // Ensure this is a string
             style: GoogleFonts.inter(color: Colors.grey[700], fontSize: 12),
           ),
         ],
@@ -242,7 +290,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
   Color _getStatusColor(String status) {
     switch (status) {
       case 'CONFIRMED': return Colors.green;
-      case 'COMPLETED': return Colors.blue;
+      case 'PARKED': return Colors.blue;
+      case 'COMPLETED': return Colors.grey;
       case 'CANCELLED': return Colors.red;
       default: return Colors.orange;
     }
